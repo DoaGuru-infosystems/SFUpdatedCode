@@ -161,21 +161,27 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-app.use(express.static(join(__dirname, "build")));
+// ── Serve React Frontend (Safely checks if build exists) ──────
+const buildPath = join(__dirname, "build");
+const indexPath = join(buildPath, "index.html");
 
-app.get("*", (req, res, next) => {
-  // If the request is for an API route, skip serving the React HTML file
-  if (req.url.startsWith("/api") || req.url.startsWith("/letterRoutes")) {
-    return next();
-  }
-
-  //   Otherwise, serve the React HTML file
-  res.sendFile(join(__dirname, "build", "index.html"));
-});
-
-app.get("/", (req, res) => {
-  res.json({ message: "Hello" });
-});
+if (fs.existsSync(indexPath)) {
+  app.use(express.static(buildPath));
+  app.get("*", (req, res, next) => {
+    // If the request is for an API route, skip serving the React HTML file
+    if (req.url.startsWith("/api") || req.url.startsWith("/letterRoutes")) {
+      return next();
+    }
+    res.sendFile(indexPath);
+  });
+} else {
+  app.get("/", (req, res) => {
+    res.json({
+      status: "success",
+      message: "Sales Funnel Backend API is running successfully!",
+    });
+  });
+}
 
 app.post("/api/test-whatsapp", async (req, res) => {
   const { users } = req.body; // Array of { number, name }
@@ -285,6 +291,12 @@ scheduleAdminAbsentEmployeeReminder();
 scheduleLogoutReminderWhatsapp();
 scheduleLoginReminderWhatsapp();
 scheduleCheckNoTaskEmployee();
+
+// ── Automatic Database Migrations ─────────────────────────────
+const { initAutoMigrations } = require("./services/autoMigrationService");
+initAutoMigrations().catch((err) => {
+  console.warn("[AutoMigrate] Background migration warning:", err.message);
+});
 
 // ── Scheduler Plugin Cron ─────────────────────────────────────
 try {
