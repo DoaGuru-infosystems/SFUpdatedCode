@@ -1,12 +1,14 @@
 const mysql = require("mysql");
+const path = require("path");
 const dotenv = require("dotenv");
-dotenv.config();
+dotenv.config({ path: path.join(__dirname, "../.env") });
 
 const db = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
   user: process.env.DB_USER || "root",
-  password: "",
+  password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : "",
   database: process.env.DB_NAME || "dilkeris_sf",
+  port: parseInt(process.env.DB_PORT) || 3306,
   connectionLimit: 10,
   waitForConnections: true,
   queueLimit: 0,

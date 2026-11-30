@@ -6,7 +6,7 @@ const { RegisterAuth, LoginAuth } = require("../controller/letters/Auth");
 const { getOfferLetters, saveInternshipOffer, getOfferLetterById, updateOfferLetter, updateInternshipOffer, downloadPdf } = require("../controller/letters/Controller");
 const { saveEmployee, saveintern, generatePDF } = require("../controller/letters/employeeController");
 const { saveOfferLetter } = require("../controller/letters/PdfController");
-const { saveWarningLetter } = require("../controller/letters/WarPdfController");
+const { saveWarningLetter, getWarningLetters, downloadWarningPdf } = require("../controller/letters/WarPdfController");
 const {
     saveInternExperienceLetter,
     getInternExperienceLetters,
@@ -45,6 +45,8 @@ router.get("/generatePDF/:employeeId", generatePDF);
 
 // Warning Letter Routes (WarPdfController.js)
 router.post("/saveWarningLetter", saveWarningLetter);
+router.get("/warning-letters", getWarningLetters);
+router.get("/warning-letters/:id/download", downloadWarningPdf);
 
 // Letter Download Controller Routes (LetterDownloadController.js)
 router.post("/intern-experience-letters", saveInternExperienceLetter);

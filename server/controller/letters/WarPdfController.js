@@ -223,6 +223,41 @@ const saveWarningLetter = async (req, res) => {
     }
 };
 
+const getWarningLetters = async (req, res) => {
+    try {
+        const [results] = await queryHelper(
+            'SELECT id, name, date, warningDetails, pdfPath, letter, createdAt FROM warnings ORDER BY id DESC'
+        );
+        res.status(200).json(results || []);
+    } catch (error) {
+        console.error('Failed to fetch warning letters:', error);
+        res.status(500).json({ message: 'Failed to fetch warning letters', error: error.message });
+    }
+};
+
+const downloadWarningPdf = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const [results] = await queryHelper('SELECT pdfPath, name FROM warnings WHERE id = ?', [id]);
+        if (!results || results.length === 0) {
+            return res.status(404).json({ message: 'Warning letter not found' });
+        }
+
+        const { pdfPath, name } = results[0];
+        if (!pdfPath || !fs.existsSync(pdfPath)) {
+            return res.status(404).json({ message: 'Warning letter PDF file not found' });
+        }
+
+        const safeName = (name || 'employee').replace(/[^a-zA-Z0-9_-]/g, '_');
+        return res.download(pdfPath, `${safeName}_warning_letter.pdf`);
+    } catch (error) {
+        console.error('Failed to download warning letter PDF:', error);
+        return res.status(500).json({ message: 'Failed to download warning letter PDF' });
+    }
+};
+
 module.exports = {
     saveWarningLetter,
+    getWarningLetters,
+    downloadWarningPdf,
 };

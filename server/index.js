@@ -140,8 +140,11 @@ app.use("/api/update-intern-offer", updateInternshipOffer);
 
 // Letters Plugin Routes
 const letterRoutes = require("./router/letterRoutes.js");
+const { getWarningLetters, downloadWarningPdf } = require("./controller/letters/WarPdfController.js");
 app.use("/api/letter-routes", letterRoutes);
 app.use("/letterRoutes", letterRoutes);
+app.get("/api/getWarningLetters", getWarningLetters);
+app.get("/api/downloadPdf/:id", downloadWarningPdf);
 
 // Serve uploaded files (images) for front-end
 app.use("/uploads", express.static("uploads"));
