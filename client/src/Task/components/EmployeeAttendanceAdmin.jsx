@@ -22,6 +22,21 @@ import SalaryManagement from "../pages/Admin/SalaryManagement";
 /* ─────────────────── helpers ─────────────────── */
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+/** Formats 24-hour time strings (e.g. "16:32:37") as 12-hour "hh:mm AM/PM". */
+const formatTime12h = (timeStr) => {
+  if (!timeStr) return "";
+  const raw = String(timeStr).trim();
+  if (!raw || raw.startsWith("0000-00-00")) return "";
+  const parsed = moment(
+    raw,
+    ["HH:mm:ss", "HH:mm", "hh:mm A", "hh:mm:ss A", "YYYY-MM-DD HH:mm:ss"],
+    true
+  );
+  if (parsed.isValid()) return parsed.format("hh:mm A");
+  const loose = moment(raw, ["HH:mm:ss", "HH:mm", "YYYY-MM-DD HH:mm:ss"]);
+  return loose.isValid() ? loose.format("hh:mm A") : raw.slice(0, 5);
+};
+
 const STATUS_CONFIG = {
   full: { label: "Full Day", bg: "bg-emerald-100", text: "text-emerald-800", dot: "bg-emerald-500", border: "border-emerald-300", icon: "✓" },
   half: { label: "Half Day", bg: "bg-cyan-100", text: "text-cyan-800", dot: "bg-cyan-500", border: "border-cyan-300", icon: "½" },
@@ -159,7 +174,13 @@ const EmployeeAttendanceAdmin = ({ userRole }) => {
   };
 
   const downloadExcel = () => {
-    const rows = attendData.map(r => ({ "Work Date": r.attend_date, "Login": r.login_time, "Logout": r.logout_time, "Min": r.work_minutes, "Status": r.day_status }));
+    const rows = attendData.map(r => ({
+      "Work Date": r.attend_date,
+      "Login": formatTime12h(r.login_time) || "—",
+      "Logout": formatTime12h(r.logout_time) || "—",
+      "Min": r.work_minutes,
+      "Status": r.day_status,
+    }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Attendance");
     XLSX.writeFile(wb, `${empDetails?.full_name}_Attendance_${month}_${year}.xlsx`);
@@ -273,7 +294,7 @@ const EmployeeAttendanceAdmin = ({ userRole }) => {
                         {!d.isFuture && (
                           <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:flex flex-col bg-slate-900 text-white text-[9px] rounded-lg px-2 py-1 shadow-xl whitespace-nowrap min-w-[80px]">
                             <span className="font-bold border-b border-white/10 pb-1 mb-1">{d.dateStr}</span>
-                            {d.attend?.login_time && <span>🕐 {d.attend.login_time.slice(0, 5)}-{d.attend.logout_time?.slice(0, 5) || '--:--'}</span>}
+                            {d.attend?.login_time && <span>🕐 {formatTime12h(d.attend.login_time)} - {formatTime12h(d.attend.logout_time) || '--:--'}</span>}
                             {d.attend?.work_minutes && <span>⏱ {d.attend.work_minutes}m</span>}
                           </div>
                         )}
@@ -308,7 +329,7 @@ const EmployeeAttendanceAdmin = ({ userRole }) => {
                                     title="Click to view full selfie"
                                   />
                                 )}
-                                <span>{row.attend.login_time.slice(0, 5)}</span>
+                                <span>{formatTime12h(row.attend.login_time) || "—"}</span>
                               </div>
                             ) : "—"}
                           </td>
@@ -324,7 +345,7 @@ const EmployeeAttendanceAdmin = ({ userRole }) => {
                                     title="Click to view full selfie"
                                   />
                                 )}
-                                <span>{row.attend.logout_time.slice(0, 5)}</span>
+                                <span>{formatTime12h(row.attend.logout_time) || "—"}</span>
                               </div>
                             ) : "—"}
                           </td>
